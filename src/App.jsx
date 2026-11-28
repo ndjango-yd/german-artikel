@@ -51,20 +51,29 @@ function loadQuizLength(profileId) {
   return 10;
 }
 
+function toSafeNonNegInt(val, max = 1000000) {
+  return typeof val === 'number' && Number.isFinite(val)
+    ? Math.min(max, Math.max(0, Math.floor(val)))
+    : 0;
+}
+
 function loadUserStats(profileId) {
   try {
     const saved = localStorage.getItem(`aria_leon_stats_${profileId}`);
     if (saved) {
       const parsed = JSON.parse(saved);
-      const migratedBestPct = typeof parsed.bestPercentage === 'number'
-        ? parsed.bestPercentage
-        : Math.min(100, Math.round((parsed.bestScore || 0) * 10));
-      return {
-        totalStars: parsed.totalStars || 0,
-        roundsPlayed: parsed.roundsPlayed || 0,
-        bestScore: parsed.bestScore || 0,
-        bestPercentage: migratedBestPct
-      };
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const bestScore = toSafeNonNegInt(parsed.bestScore, 1000);
+        const migratedBestPct = typeof parsed.bestPercentage === 'number' && Number.isFinite(parsed.bestPercentage)
+          ? Math.min(100, Math.max(0, Math.round(parsed.bestPercentage)))
+          : Math.min(100, Math.round(bestScore * 10));
+        return {
+          totalStars: toSafeNonNegInt(parsed.totalStars),
+          roundsPlayed: toSafeNonNegInt(parsed.roundsPlayed),
+          bestScore,
+          bestPercentage: migratedBestPct
+        };
+      }
     }
   } catch {
     // Ignore malformed localStorage
