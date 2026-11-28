@@ -15,31 +15,43 @@ export const CATEGORIES = [
 
 export const ARTICLES_CONFIG = {
   der: {
-    color: '#2563eb', // Blue
+    color: '#2563EB', // Sapphire Blue
+    dotClass: 'bg-blue-500',
+    softBg: 'bg-blue-50 dark:bg-blue-500/15',
+    textClass: 'text-blue-600 dark:text-blue-400',
+    borderClass: 'border-blue-500/40 dark:border-blue-400/40',
     bgColor: '#dbeafe',
     borderColor: '#93c5fd',
     badge: 'bg-blue-600',
-    border: '#2563eb',
+    border: '#2563EB',
     gender: 'Maskulin',
-    symbol: '🟦'
+    symbol: 'der'
   },
   die: {
-    color: '#db2777', // Pink/Red
-    bgColor: '#fce7f3',
-    borderColor: '#fbcfe8',
-    badge: 'bg-pink-600',
-    border: '#db2777',
+    color: '#E11D48', // Rose Crimson
+    dotClass: 'bg-rose-500',
+    softBg: 'bg-rose-50 dark:bg-rose-500/15',
+    textClass: 'text-rose-600 dark:text-rose-400',
+    borderClass: 'border-rose-500/40 dark:border-rose-400/40',
+    bgColor: '#ffe4e6',
+    borderColor: '#fda4af',
+    badge: 'bg-rose-600',
+    border: '#E11D48',
     gender: 'Feminin',
-    symbol: '🟥'
+    symbol: 'die'
   },
   das: {
-    color: '#059669', // Green
+    color: '#059669', // Emerald Green
+    dotClass: 'bg-emerald-500',
+    softBg: 'bg-emerald-50 dark:bg-emerald-500/15',
+    textClass: 'text-emerald-600 dark:text-emerald-400',
+    borderClass: 'border-emerald-500/40 dark:border-emerald-400/40',
     bgColor: '#d1fae5',
     borderColor: '#6ee7b7',
     badge: 'bg-emerald-600',
     border: '#059669',
     gender: 'Neutral',
-    symbol: '🟩'
+    symbol: 'das'
   }
 };
 

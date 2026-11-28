@@ -1,5 +1,13 @@
 import React, { useState } from 'react';
-import { Volume2, HelpCircle, CheckCircle2, XCircle, ArrowRight, Sparkles } from 'lucide-react';
+import {
+  Volume2,
+  HelpCircle,
+  CheckCircle2,
+  XCircle,
+  ArrowRight,
+  Flame,
+  Check
+} from 'lucide-react';
 import ItemIllustration from './ItemIllustration';
 import { ARTICLES_CONFIG } from '../data/itemsData';
 import { speakGermanWord, speakWordOnly, playSoundEffect } from '../services/audioService';
@@ -21,12 +29,13 @@ function buildWordOptions(currentItem, allItems) {
   return fisherYatesShuffle([...distractors, currentItem.word]);
 }
 
-export default function QuizCard({ 
-  currentItem, 
-  questionNumber = 1, 
-  totalQuestions = 10, 
-  currentScore = 0, 
-  onNextQuestion, 
+export default function QuizCard({
+  currentItem,
+  questionNumber = 1,
+  totalQuestions = 10,
+  currentScore = 0,
+  currentStreak = 0,
+  onNextQuestion,
   allItems = []
 }) {
   const [selectedArticle, setSelectedArticle] = useState(null);
@@ -68,7 +77,6 @@ export default function QuizCard({
       playSoundEffect('wrong');
     }
 
-    // After submitting, always pronounce the full article + word
     speakGermanWord(currentItem.article, currentItem.word);
   };
 
@@ -84,8 +92,7 @@ export default function QuizCard({
     });
   };
 
-  // Before submitting: pronounce word ONLY (without article) as an audio hint for younger kids.
-  // After submitting: pronounce full article + word.
+  // Pre-submit: word only (no article) as an audio hint for younger learners; post-submit: full article + word
   const handleIllustrationVoice = () => {
     if (isSubmitted) {
       speakGermanWord(currentItem.article, currentItem.word);
@@ -98,93 +105,121 @@ export default function QuizCard({
     speakGermanWord(currentItem.article, currentItem.word);
   };
 
+  const progressPct = Math.round((questionNumber / Math.max(1, totalQuestions)) * 100);
+  const canSubmit = Boolean(selectedArticle && selectedWord);
+
   return (
-    <div className="w-full max-w-2xl mx-auto bg-white rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden border-2 sm:border-4 border-amber-200 flex flex-col h-full sm:h-auto max-h-full">
+    <div className="w-full max-w-xl phone-landscape:max-w-4xl lg:max-w-4xl mx-auto h-full lg:h-auto flex flex-col phone-landscape:grid phone-landscape:grid-cols-[minmax(0,44%)_minmax(0,56%)] lg:grid lg:grid-cols-[minmax(0,46%)_minmax(0,54%)] gap-2.5 sm:gap-4 phone-landscape:gap-3 lg:gap-5 animate-fadeIn">
       
-      {/* Top Bar: Round Progress & Score */}
-      <div className="bg-amber-50 px-3 py-1.5 sm:px-6 sm:py-3.5 flex items-center justify-between border-b sm:border-b-2 border-amber-100 flex-shrink-0">
-        <span className="text-amber-800 font-extrabold text-xs sm:text-base whitespace-nowrap">
-          Frage {questionNumber}/{totalQuestions}
-        </span>
-
-        {/* Progress Bar */}
-        <div className="flex-1 mx-3 sm:mx-4 max-w-xs bg-amber-200 h-2.5 sm:h-3.5 rounded-full overflow-hidden p-0.5 shadow-inner">
-          <div 
-            className="bg-gradient-to-r from-amber-400 to-orange-500 h-full rounded-full transition-all duration-500"
-            style={{ width: `${(questionNumber / totalQuestions) * 100}%` }}
-          />
-        </div>
-
-        {/* Score Pill */}
-        <div className="flex items-center gap-1 bg-white px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full shadow-sm border border-amber-200 text-amber-600 font-black text-xs sm:text-sm whitespace-nowrap">
-          <Sparkles className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
-          <span>{currentScore} Pkt.</span>
-        </div>
-      </div>
-
-      {/* Card Body: Sized to fit 100% on mobile viewports without vertical scrolling */}
-      <div className="p-2.5 sm:p-6 flex flex-col items-center justify-between gap-2 sm:gap-5 flex-1 min-h-0">
+      {/* LEFT / TOP BENTO COLUMN: Progress Strip + Pure-White Studio Photo Showcase */}
+      <div className="flex flex-col gap-2 phone-landscape:gap-2 lg:gap-3 flex-1 min-h-0">
         
-        {/* Studio Image Display Box */}
-        <div className="relative w-full max-w-md flex-1 min-h-[120px] max-h-[220px] sm:max-h-[240px] bg-gradient-to-b from-slate-50 to-sky-50/70 rounded-2xl sm:rounded-3xl p-2 sm:p-4 border border-sky-100 flex items-center justify-center shadow-inner group overflow-hidden">
+        {/* Progress & Metrics Bento Strip */}
+        <div className="bg-white dark:bg-[#16181F] rounded-2xl px-3.5 py-2 phone-landscape:py-1.5 border border-black/[0.06] dark:border-white/[0.08] shadow-2xs flex items-center justify-between gap-3 flex-shrink-0">
+          <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400 tabular-nums whitespace-nowrap">
+            Frage <strong className="text-slate-900 dark:text-zinc-100 font-bold">{questionNumber}</strong>/{totalQuestions}
+          </span>
+
+          <div className="flex-1 h-1.5 rounded-full bg-slate-100 dark:bg-white/[0.08] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-indigo-600 dark:bg-indigo-400 transition-all duration-500 ease-out"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            {currentStreak >= 2 && (
+              <span
+                className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-orange-50 dark:bg-orange-500/15 text-orange-600 dark:text-orange-400 text-[11px] font-bold tabular-nums animate-pop"
+                title="Serie"
+              >
+                <Flame className="w-3 h-3 fill-orange-500 text-orange-500" />
+                {currentStreak}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.07] text-slate-700 dark:text-zinc-200 text-[11px] font-bold tabular-nums">
+              <Check className="w-3 h-3 text-emerald-500 stroke-[2.5]" />
+              {currentScore}
+            </span>
+          </div>
+        </div>
+
+        {/* Pure-White Elevated Studio Photo Bento Tile */}
+        <div className="relative flex-1 min-h-[150px] phone-landscape:min-h-0 lg:min-h-[340px] bg-white rounded-3xl border border-black/[0.06] dark:border-white/[0.12] shadow-sm p-3 phone-landscape:p-2.5 lg:p-6 flex items-center justify-center overflow-hidden group">
           
-          <ItemIllustration 
+          <ItemIllustration
             svgType={currentItem.svgType}
             imagePath={currentItem.imagePath}
             alt={currentItem.english}
-            className="h-full aspect-square max-w-[180px] sm:max-w-[200px] shadow-sm p-1"
+            className="h-full max-h-[210px] phone-landscape:max-h-[240px] lg:max-h-[290px] aspect-square transition-transform duration-300 group-hover:scale-[1.03]"
           />
 
-          {/* Audio Hint Button (Word only before submit; full article + word after submit) */}
+          {/* Top-Left Category Pill */}
+          <span className="absolute top-2.5 left-2.5 sm:top-3.5 sm:left-3.5 text-[10px] sm:text-[11px] font-semibold text-slate-500 bg-slate-100/90 backdrop-blur-md px-2.5 py-1 rounded-full border border-black/[0.04]">
+            {currentItem.category}
+          </span>
+
+          {/* Top-Right Audio Hint Button */}
           <button
             onClick={handleIllustrationVoice}
-            title={isSubmitted ? "Artikel & Wort anhören" : "Wort anhören (ohne Artikel)"}
-            aria-label={isSubmitted ? "Artikel und Wort anhören" : "Wort anhören"}
-            className="absolute top-2 right-2 sm:top-3 sm:right-3 bg-white/95 hover:bg-white text-orange-500 hover:text-orange-600 p-2 sm:p-2.5 rounded-full shadow-md transition-all border border-orange-100 flex items-center justify-center cursor-pointer active:scale-95"
+            title={isSubmitted ? 'Artikel & Wort anhören' : 'Wort anhören (ohne Artikel)'}
+            aria-label={isSubmitted ? 'Artikel und Wort anhören' : 'Wort anhören'}
+            className="absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-100/90 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 border border-black/[0.05] shadow-2xs flex items-center justify-center transition-all active:scale-95 cursor-pointer"
           >
             <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
 
-          {/* English Hint Pill (Overlaid inside box so toggling never shifts layout height) */}
+          {/* Bottom-Left English Hint Pill (Overlaid so toggling never shifts layout height) */}
           <button
-            onClick={() => setShowHint(!showHint)}
-            className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 max-w-[80%] text-[11px] sm:text-xs font-bold text-sky-700 bg-white/90 hover:bg-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full shadow-sm border border-sky-100 flex items-center gap-1 transition-colors cursor-pointer truncate"
+            onClick={() => {
+              playSoundEffect('click');
+              setShowHint(!showHint);
+            }}
+            className="absolute bottom-2.5 left-2.5 sm:bottom-3.5 sm:left-3.5 max-w-[82%] text-[11px] sm:text-xs font-semibold text-slate-600 hover:text-indigo-600 bg-slate-100/90 hover:bg-slate-200/80 backdrop-blur-md px-3 py-1 rounded-full border border-black/[0.04] flex items-center gap-1.5 transition-colors cursor-pointer truncate"
           >
-            <HelpCircle className="w-3.5 h-3.5 flex-shrink-0" />
+            <HelpCircle className="w-3.5 h-3.5 flex-shrink-0 text-indigo-500" />
             <span className="truncate">
-              {showHint ? `🇬🇧 ${currentItem.english}` : "Tipp"}
+              {showHint ? currentItem.english : 'Englisch'}
             </span>
           </button>
-
-          {/* Category Badge */}
-          <span className="absolute top-2 left-2 sm:top-3 sm:left-3 text-[10px] font-extrabold text-slate-500 bg-white/85 px-2 py-0.5 rounded-full border border-slate-200/80">
-            {currentItem.category}
-          </span>
         </div>
+      </div>
 
+      {/* RIGHT / BOTTOM BENTO COLUMN: Article Selector + Word Choices + Seamless Action Morph */}
+      <div className="bg-white dark:bg-[#16181F] rounded-3xl border border-black/[0.06] dark:border-white/[0.08] shadow-sm p-3 sm:p-5 phone-landscape:p-3 lg:p-6 flex flex-col justify-between gap-2.5 phone-landscape:gap-2 lg:gap-5 flex-shrink-0 phone-landscape:h-full">
+        
         {/* Step 1: Article Selector (der / die / das) */}
-        <div className="w-full max-w-md flex-shrink-0">
-          <label className="block text-center text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1 sm:mb-2">
-            1. Welcher Artikel gehört dazu?
-          </label>
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-1.5 phone-landscape:mb-1 flex items-center justify-between">
+            <span>1. Artikel wählen</span>
+            <span className="text-[10px] font-medium normal-case tracking-normal text-slate-400 dark:text-zinc-500">
+              der · die · das
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
             {Object.keys(ARTICLES_CONFIG).map((artKey) => {
               const cfg = ARTICLES_CONFIG[artKey];
               const isSelected = selectedArticle === artKey;
               const isCorrectArt = currentItem.article === artKey;
 
-              let buttonStyle = `border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50`;
+              let btnStyle =
+                'bg-slate-50/90 dark:bg-white/[0.04] border-black/[0.06] dark:border-white/[0.08] text-slate-800 dark:text-zinc-100 hover:bg-slate-100 dark:hover:bg-white/[0.08]';
+
               if (isSelected) {
-                buttonStyle = `border-2 sm:border-[3px] border-slate-800 bg-amber-100 font-black shadow-md`;
+                btnStyle =
+                  'bg-slate-900 dark:bg-white border-slate-900 dark:border-white text-white dark:text-slate-950 shadow-sm';
               }
 
               if (isSubmitted) {
                 if (isCorrectArt) {
-                  buttonStyle = `border-2 sm:border-[3px] border-green-500 bg-green-100 text-green-800 font-black shadow-md`;
+                  btnStyle =
+                    'bg-emerald-500/15 dark:bg-emerald-500/20 border-emerald-500 text-emerald-700 dark:text-emerald-300';
                 } else if (isSelected && !isCorrectArt) {
-                  buttonStyle = `border-2 sm:border-[3px] border-red-400 bg-red-100 text-red-700 opacity-85`;
+                  btnStyle =
+                    'bg-rose-500/15 dark:bg-rose-500/20 border-rose-500 text-rose-700 dark:text-rose-300';
                 } else {
-                  buttonStyle = `opacity-40 border-slate-200 bg-slate-100`;
+                  btnStyle =
+                    'bg-slate-50/50 dark:bg-white/[0.02] border-black/[0.04] dark:border-white/[0.04] text-slate-400 dark:text-zinc-600 opacity-50';
                 }
               }
 
@@ -193,42 +228,48 @@ export default function QuizCard({
                   key={artKey}
                   disabled={isSubmitted}
                   onClick={() => handleArticleSelect(artKey)}
-                  className={`min-h-[42px] sm:min-h-[50px] py-1.5 sm:py-2.5 px-2 rounded-xl sm:rounded-2xl font-black text-base sm:text-xl transition-all duration-150 shadow-sm flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 ${buttonStyle}`}
-                  style={{
-                    color: isSelected || isSubmitted ? undefined : cfg.color
-                  }}
+                  className={`h-11 phone-landscape:h-10 lg:h-12 px-3 rounded-2xl border-[1.5px] font-bold text-sm sm:text-base tracking-tight transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.97] ${btnStyle}`}
                 >
-                  <span className="text-xs sm:text-base">{cfg.symbol}</span>
-                  <span className="uppercase">{artKey}</span>
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${cfg.dotClass} ${
+                      isSelected && !isSubmitted ? 'ring-2 ring-white/40 dark:ring-black/20' : ''
+                    }`}
+                  />
+                  <span>{artKey}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Step 2: Word Selector Options */}
-        <div className="w-full max-w-md flex-shrink-0">
-          <label className="block text-center text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1 sm:mb-2">
-            2. Wie heißt der Gegenstand?
-          </label>
-          <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        {/* Step 2: Word Choice Grid */}
+        <div className="phone-landscape:flex-1 phone-landscape:flex phone-landscape:flex-col phone-landscape:justify-center">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-1.5 phone-landscape:mb-1">
+            2. Wort wählen
+          </div>
+          <div className="grid grid-cols-2 gap-2">
             {wordOptions.map((word) => {
               const isSelected = selectedWord === word;
               const isCorrectWord = word === currentItem.word;
 
-              let btnClass = "border-2 border-slate-200 bg-white text-slate-800 hover:border-amber-400 hover:bg-amber-50";
+              let btnStyle =
+                'bg-slate-50/90 dark:bg-white/[0.04] border-black/[0.06] dark:border-white/[0.08] text-slate-800 dark:text-zinc-100 hover:bg-slate-100 dark:hover:bg-white/[0.08]';
 
               if (isSelected) {
-                btnClass = "border-2 sm:border-[3px] border-amber-500 bg-amber-100 text-amber-950 font-black shadow-md";
+                btnStyle =
+                  'bg-indigo-600 dark:bg-indigo-500 border-indigo-600 dark:border-indigo-500 text-white shadow-sm';
               }
 
               if (isSubmitted) {
                 if (isCorrectWord) {
-                  btnClass = "border-2 sm:border-[3px] border-green-500 bg-green-100 text-green-900 font-black shadow-md";
+                  btnStyle =
+                    'bg-emerald-500/15 dark:bg-emerald-500/20 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-bold';
                 } else if (isSelected && !isCorrectWord) {
-                  btnClass = "border-2 sm:border-[3px] border-red-400 bg-red-100 text-red-800 opacity-85";
+                  btnStyle =
+                    'bg-rose-500/15 dark:bg-rose-500/20 border-rose-500 text-rose-700 dark:text-rose-300';
                 } else {
-                  btnClass = "opacity-40 border-slate-200 bg-slate-100 text-slate-400";
+                  btnStyle =
+                    'bg-slate-50/50 dark:bg-white/[0.02] border-black/[0.04] dark:border-white/[0.04] text-slate-400 dark:text-zinc-600 opacity-50';
                 }
               }
 
@@ -237,7 +278,7 @@ export default function QuizCard({
                   key={word}
                   disabled={isSubmitted}
                   onClick={() => handleWordSelect(word)}
-                  className={`min-h-[44px] sm:min-h-[52px] py-2 px-2.5 sm:px-4 rounded-xl sm:rounded-2xl text-sm sm:text-base font-bold transition-all duration-150 shadow-sm cursor-pointer active:scale-95 leading-tight break-words ${btnClass}`}
+                  className={`min-h-[46px] phone-landscape:min-h-[42px] lg:min-h-[54px] px-3 py-2 rounded-2xl border-[1.5px] text-sm sm:text-[15px] font-semibold tracking-tight transition-all cursor-pointer active:scale-[0.97] leading-tight break-words ${btnStyle}`}
                 >
                   {word}
                 </button>
@@ -246,63 +287,67 @@ export default function QuizCard({
           </div>
         </div>
 
-        {/* Action Footer: Submit OR Compact Feedback + Next */}
-        <div className="w-full max-w-md flex-shrink-0">
+        {/* Step 3: Zero-Shift Seamless Action / Feedback Morph Bar */}
+        <div className="pt-0.5 flex-shrink-0">
           {!isSubmitted ? (
             <button
-              disabled={!selectedArticle || !selectedWord}
+              disabled={!canSubmit}
               onClick={handleCheckAnswer}
-              className={`w-full min-h-[48px] sm:min-h-[56px] py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl font-black text-base sm:text-xl shadow-lg transition-all duration-200 flex items-center justify-center gap-2 ${
-                selectedArticle && selectedWord
-                  ? "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white active:scale-98 cursor-pointer"
-                  : "bg-slate-200 text-slate-400 cursor-not-allowed"
+              className={`w-full h-12 phone-landscape:h-11 lg:h-13 rounded-2xl font-semibold text-sm sm:text-base tracking-tight transition-all flex items-center justify-center gap-2 ${
+                canSubmit
+                  ? 'bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white shadow-sm active:scale-[0.98] cursor-pointer'
+                  : 'bg-slate-100 dark:bg-white/[0.05] text-slate-400 dark:text-zinc-600 cursor-not-allowed'
               }`}
             >
-              Antwort prüfen 🎯
+              <span>Antwort prüfen</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
           ) : (
-            <div className="flex flex-col gap-2 animate-fadeIn">
-              {/* Compact Feedback Banner */}
-              <div className={`w-full px-3 py-2 sm:p-3.5 rounded-xl sm:rounded-2xl flex items-center justify-between gap-2 border-2 ${
-                isCorrect ? "bg-green-50 border-green-300 text-green-900" : "bg-red-50 border-red-300 text-red-900"
-              }`}>
-                <div className="flex items-center gap-2 min-w-0">
-                  {isCorrect ? (
-                    <CheckCircle2 className="w-6 h-6 sm:w-7 sm:h-7 text-green-500 flex-shrink-0" />
-                  ) : (
-                    <XCircle className="w-6 h-6 sm:w-7 sm:h-7 text-red-500 flex-shrink-0" />
-                  )}
-                  <div className="min-w-0">
-                    <div className="font-extrabold text-xs sm:text-base leading-tight">
-                      {isCorrect ? "Richtig! Super gemacht!" : "Fast richtig!"}
-                    </div>
-                    <div className="text-xs sm:text-sm font-semibold flex items-center gap-1.5 flex-wrap">
-                      <span className="underline font-black">{currentItem.article} {currentItem.word}</span>
-                      <span className="text-slate-600 font-bold bg-white/90 px-1.5 py-0.5 rounded-md border border-slate-200 text-[10px] sm:text-xs">
-                        🇬🇧 {currentItem.english}
-                      </span>
-                    </div>
+            <div
+              className={`w-full min-h-[48px] phone-landscape:min-h-[44px] lg:min-h-[52px] pl-3 pr-1.5 py-1.5 rounded-2xl border-[1.5px] flex items-center justify-between gap-2 animate-pop ${
+                isCorrect
+                  ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/35 text-emerald-950 dark:text-emerald-100'
+                  : 'bg-rose-50 dark:bg-rose-500/15 border-rose-500/35 text-rose-950 dark:text-rose-100'
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                {isCorrect ? (
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                ) : (
+                  <XCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 flex-shrink-0" />
+                )}
+                <div className="min-w-0 leading-tight">
+                  <div className="text-xs sm:text-sm font-bold truncate">
+                    {currentItem.article} {currentItem.word}
+                  </div>
+                  <div className="text-[11px] font-medium opacity-75 truncate">
+                    {isCorrect ? 'Richtig' : 'Lösung'} · {currentItem.english}
                   </div>
                 </div>
+              </div>
 
+              <div className="flex items-center gap-1.5 flex-shrink-0">
                 <button
                   onClick={handleFullVoice}
-                  className="bg-white p-2 rounded-full shadow-sm hover:bg-slate-100 transition-colors text-amber-600 flex-shrink-0 cursor-pointer active:scale-95"
+                  className="w-9 h-9 rounded-xl bg-white/80 dark:bg-black/25 hover:bg-white dark:hover:bg-black/40 text-slate-700 dark:text-zinc-200 flex items-center justify-center transition-colors cursor-pointer active:scale-95"
                   title="Artikel & Wort anhören"
                   aria-label="Artikel und Wort anhören"
                 >
-                  <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <Volume2 className="w-4 h-4" />
+                </button>
+
+                <button
+                  onClick={handleContinue}
+                  className={`h-9 px-3.5 sm:px-4 rounded-xl font-semibold text-xs sm:text-sm text-white shadow-xs flex items-center gap-1.5 transition-all active:scale-[0.97] cursor-pointer ${
+                    isCorrect
+                      ? 'bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400'
+                      : 'bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-zinc-200'
+                  }`}
+                >
+                  <span>{questionNumber >= totalQuestions ? 'Ergebnis' : 'Weiter'}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
-
-              {/* Continue Button */}
-              <button
-                onClick={handleContinue}
-                className="w-full min-h-[46px] sm:min-h-[54px] py-2.5 sm:py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl sm:rounded-2xl font-black text-base sm:text-xl shadow-lg active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{questionNumber >= totalQuestions ? "Ergebnis ansehen" : "Weiter"}</span>
-                <ArrowRight className="w-5 h-5" />
-              </button>
             </div>
           )}
         </div>

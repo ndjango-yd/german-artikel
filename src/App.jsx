@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import Header from './components/Header';
+import Header, { BottomTabBar, LandscapeRail } from './components/Header';
 import QuizCard from './components/QuizCard';
 import RoundSummary from './components/RoundSummary';
 import FlashcardsView from './components/FlashcardsView';
@@ -91,8 +91,35 @@ function getFilteredItems(profileId, selectedCategories) {
   return filtered.length > 0 ? filtered : ITEMS_DATA;
 }
 
+function loadInitialDarkMode() {
+  try {
+    const saved = localStorage.getItem('aria_leon_theme');
+    if (saved === 'dark') return true;
+    if (saved === 'light') return false;
+    return Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
   const hasSavedProfile = Boolean(localStorage.getItem('aria_leon_active_profile'));
+
+  // Theme State (Light / Dark Apple Bento)
+  const [isDark, setIsDark] = useState(() => loadInitialDarkMode());
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      localStorage.setItem('aria_leon_theme', isDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#0B0C10' : '#F5F5F7');
+    }
+  }, [isDark]);
 
   // Active Profile State
   const [activeProfileId, setActiveProfileId] = useState(() => {
@@ -143,6 +170,7 @@ export default function App() {
   const quizQuestions = quizDeck.questions;
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [currentScore, setCurrentScore] = useState(0);
+  const [currentStreak, setCurrentStreak] = useState(0);
   const [quizRoundHistory, setQuizRoundHistory] = useState([]);
   const [isRoundFinished, setIsRoundFinished] = useState(false);
 
@@ -154,6 +182,7 @@ export default function App() {
     setRoundNonce(prev => prev + 1);
     setCurrentQuestionIndex(0);
     setCurrentScore(0);
+    setCurrentStreak(0);
     setQuizRoundHistory([]);
     setIsRoundFinished(false);
   };
@@ -194,6 +223,9 @@ export default function App() {
     const newScore = isCorrect ? currentScore + 1 : currentScore;
     if (isCorrect) {
       setCurrentScore(newScore);
+      setCurrentStreak(prev => prev + 1);
+    } else {
+      setCurrentStreak(0);
     }
 
     if (currentQuestionIndex + 1 >= quizQuestions.length) {
@@ -223,7 +255,7 @@ export default function App() {
   }, [activeTab, isRoundFinished]);
 
   return (
-    <div className="h-[100dvh] bg-slate-100 text-slate-800 flex flex-col font-sans selection:bg-amber-300 overflow-hidden">
+    <div className="h-[100dvh] w-full bg-[#F5F5F7] dark:bg-[#0B0C10] text-slate-900 dark:text-zinc-100 flex flex-col phone-landscape:flex-row font-sans selection:bg-indigo-500/20 overflow-hidden transition-colors duration-200">
       
       {/* Profile Selector Modal */}
       {showProfileSelector && (
@@ -248,67 +280,94 @@ export default function App() {
         />
       )}
 
-      {/* Main Header */}
-      <Header
+      {/* Mobile Landscape Left Vertical Rail */}
+      <LandscapeRail
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         totalStars={userStats.totalStars}
         soundEnabled={soundEnabled}
         setSoundEnabled={setSoundEnabled}
+        isDark={isDark}
+        onToggleTheme={() => setIsDark(prev => !prev)}
         activeProfile={activeProfile}
-        selectedCategoriesCount={selectedCategories.length}
         onOpenProfileSelector={() => setShowProfileSelector(true)}
         onOpenCategorySelector={() => setShowCategorySelector(true)}
       />
 
-      {/* Main Content View */}
-      <main
-        ref={mainRef}
-        className={`flex-1 min-h-0 w-full mx-auto max-w-5xl flex flex-col items-center ${
-          isActiveQuizScreen
-            ? 'px-2.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4 md:p-6 justify-center overflow-hidden'
-            : 'px-3 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-4 md:p-6 overflow-y-auto'
-        }`}
-      >
-        {activeTab === 'quiz' && (
-          !isRoundFinished ? (
-            <QuizCard
-              key={`${roundNonce}-${quizQuestions[currentQuestionIndex]?.id}-${currentQuestionIndex}`}
-              currentItem={quizQuestions[currentQuestionIndex]}
-              questionNumber={currentQuestionIndex + 1}
-              totalQuestions={quizQuestions.length}
-              currentScore={currentScore}
-              onNextQuestion={handleNextQuestion}
-              allItems={ITEMS_DATA}
+      {/* Primary Column (Top Bar + Main View + Portrait Bottom Tab Bar) */}
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+        
+        {/* Portrait & Desktop Slim Frosted Top Bar */}
+        <Header
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          totalStars={userStats.totalStars}
+          soundEnabled={soundEnabled}
+          setSoundEnabled={setSoundEnabled}
+          isDark={isDark}
+          onToggleTheme={() => setIsDark(prev => !prev)}
+          activeProfile={activeProfile}
+          selectedCategoriesCount={selectedCategories.length}
+          onOpenProfileSelector={() => setShowProfileSelector(true)}
+          onOpenCategorySelector={() => setShowCategorySelector(true)}
+        />
+
+        {/* Main Content View */}
+        <main
+          ref={mainRef}
+          className={`flex-1 min-h-0 w-full mx-auto max-w-5xl flex flex-col items-center ${
+            isActiveQuizScreen
+              ? 'px-3 py-2.5 sm:p-5 phone-landscape:pl-3 phone-landscape:pr-[max(0.75rem,env(safe-area-inset-right))] phone-landscape:py-2.5 justify-center overflow-hidden'
+              : 'px-3 py-3 sm:p-5 phone-landscape:pl-3 phone-landscape:pr-[max(0.75rem,env(safe-area-inset-right))] phone-landscape:py-3 overflow-y-auto'
+          }`}
+        >
+          {activeTab === 'quiz' && (
+            !isRoundFinished ? (
+              <QuizCard
+                key={`${roundNonce}-${quizQuestions[currentQuestionIndex]?.id}-${currentQuestionIndex}`}
+                currentItem={quizQuestions[currentQuestionIndex]}
+                questionNumber={currentQuestionIndex + 1}
+                totalQuestions={quizQuestions.length}
+                currentScore={currentScore}
+                currentStreak={currentStreak}
+                onNextQuestion={handleNextQuestion}
+                allItems={ITEMS_DATA}
+              />
+            ) : (
+              <RoundSummary
+                score={currentScore}
+                totalQuestions={quizQuestions.length}
+                roundHistory={quizRoundHistory}
+                onPlayAgain={handleStartNewRound}
+                onOpenCategorySelector={() => setShowCategorySelector(true)}
+              />
+            )
+          )}
+
+          {activeTab === 'dictionary' && (
+            <FlashcardsView activeProfile={activeProfile} />
+          )}
+
+          {activeTab === 'achievements' && (
+            <AchievementsView
+              userStats={userStats}
+              activeProfile={activeProfile}
             />
-          ) : (
-            <RoundSummary
-              score={currentScore}
-              totalQuestions={quizQuestions.length}
-              roundHistory={quizRoundHistory}
-              onPlayAgain={handleStartNewRound}
-              onOpenCategorySelector={() => setShowCategorySelector(true)}
-            />
-          )
-        )}
+          )}
+        </main>
 
-        {activeTab === 'dictionary' && (
-          <FlashcardsView activeProfile={activeProfile} />
-        )}
+        {/* Portrait Mobile iOS Bottom Tab Bar */}
+        <BottomTabBar
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+        />
 
-        {activeTab === 'achievements' && (
-          <AchievementsView
-            userStats={userStats}
-            activeProfile={activeProfile}
-          />
-        )}
-      </main>
+        {/* Minimal Desktop Footer */}
+        <footer className="hidden lg:block w-full py-2 text-center text-[11px] font-medium text-slate-400 dark:text-zinc-600 border-t border-black/[0.04] dark:border-white/[0.05] flex-shrink-0">
+          Aria &amp; Léon · {ITEMS_DATA.length} deutsche Wörter &amp; Artikel (der, die, das)
+        </footer>
 
-      {/* Footer (Desktop only to preserve mobile screen space) */}
-      <footer className="hidden sm:block w-full py-2.5 text-center text-xs font-bold text-slate-400 border-t border-slate-200 bg-white flex-shrink-0">
-        Aria &amp; Léon German Words &amp; Articles (der, die, das) • {ITEMS_DATA.length} Wörter • Lerne Deutsch mit Spaß 🇩🇪 ✨
-      </footer>
-
+      </div>
     </div>
   );
 }

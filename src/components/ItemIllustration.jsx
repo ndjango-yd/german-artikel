@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ImageOff } from 'lucide-react';
 
 export default function ItemIllustration({ svgType, imagePath, alt, size, className = "" }) {
   const [failedSrc, setFailedSrc] = useState(null);
@@ -23,24 +24,20 @@ export default function ItemIllustration({ svgType, imagePath, alt, size, classN
           loading="eager"
           decoding="async"
           onError={() => setFailedSrc(currentSrc)}
-          className="w-full h-full object-contain rounded-2xl transition-transform duration-300"
+          className="w-full h-full object-contain select-none transition-transform duration-300"
         />
       </div>
     );
   }
 
-  const fallbackSize = size || 120;
+  const fallbackSize = size || 96;
 
   return (
     <div
-      className={`relative flex items-center justify-center rounded-2xl bg-amber-50 border border-amber-200 ${className}`}
+      className={`relative flex items-center justify-center rounded-2xl bg-slate-100 dark:bg-zinc-800 border border-black/[0.06] dark:border-white/[0.08] text-slate-400 ${className}`}
       style={{ width: `${fallbackSize}px`, height: `${fallbackSize}px` }}
     >
-      <svg width={fallbackSize * 0.7} height={fallbackSize * 0.7} viewBox="0 0 100 100" fill="none">
-        <rect x="20" y="18" width="60" height="64" rx="10" fill="#F59E0B" />
-        <rect x="32" y="34" width="36" height="7" rx="3.5" fill="#FEF3C7" />
-        <rect x="32" y="49" width="24" height="7" rx="3.5" fill="#FEF3C7" />
-      </svg>
+      <ImageOff className="w-8 h-8 opacity-60" />
     </div>
   );
 }
